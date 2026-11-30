@@ -18,7 +18,7 @@ backend/documentacion/javadoc/	Documentación Javadoc (abrir index.html)
 backend/DiagramaClases.png	Diagrama de clases
 backend/InformePrueba*.pdf	Pruebas estática de código, de rendimiento y de seguridad
 backend/README.md	Cómo instalar y ejecutar
-InformeFinal.pdf, ProjectCharter.pdf, CronogramaActividades.pdf	Documentación del proyecto
+InformeFinal.pdf, ProjectCharter.pdf,	Documentación del proyecto
 
 Tecnologías
 
