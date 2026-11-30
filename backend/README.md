@@ -26,11 +26,10 @@ auxiliar	Demo2026	Auxiliar
 
 Pruebas
 
-En IntelliJ: clic derecho en src/test/java → Run 'All Tests' (155 pruebas, no necesitan MySQL). Con Maven: mvnw verify genera el reporte de cobertura en target/site/jacoco/index.html.
+En IntelliJ: clic derecho en src/test/java → Run 'All Tests' (158 pruebas, no necesitan MySQL). Con Maven: mvnw verify genera el reporte de cobertura en target/site/jacoco/index.html.
 
 Limitaciones de esta versión
 RF-13: no se incluye la carga masiva desde la plantilla Excel del SIAGIE; los estudiantes se registran uno por uno.
-RF-20: no se incluye la justificación de varios días; el auxiliar justifica día por día.
-RF-29: no se incluye el resumen mensual al apoderado.
+RF-29: descartado; el aviso por WhatsApp informa al apoderado en el momento, sin esperar el resumen mensual.
 El modelo de Weka se entrenó con datos ficticios.
 El aviso por WhatsApp abre un mensaje ya redactado (enlace wa.me); no se envía solo.
