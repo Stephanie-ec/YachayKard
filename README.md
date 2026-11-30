@@ -13,7 +13,7 @@ Julio Mallaupoma	M4: asistencia, justificaciones, incidencias y catálogo
 Estructura de la entrega (proyecto monolito → estructura backend)
 Ruta	Contenido
 backend/Codigo/	Explica dónde está el código (la raíz: pom.xml y src/)
-backend/basedatos/	Scripts MySQL 01 al 10
+backend/basedatos/	Scripts MySQL 01 al 11
 backend/documentacion/javadoc/	Documentación Javadoc (abrir index.html)
 backend/DiagramaClases.png	Diagrama de clases
 backend/InformePrueba*.pdf	Pruebas estática de código, de rendimiento y de seguridad
