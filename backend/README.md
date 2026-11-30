@@ -14,7 +14,7 @@ Requisitos
 JDK 17, Maven (o el mvnw incluido), Tomcat 10.1 y MySQL 8.
 
 Instalación
-En MySQL Workbench, ejecutar en orden los scripts de backend/basedatos/ (01 al 11). Antes del script 08 ejecutar SET SQL_SAFE_UPDATES = 0; y al final SET SQL_SAFE_UPDATES = 1;.
+En MySQL Workbench, ejecutar en orden los scripts de backend/basedatos/ (01 al 12). Antes del script 08 ejecutar SET SQL_SAFE_UPDATES = 0; y al final SET SQL_SAFE_UPDATES = 1;.
 Copiar src/main/resources/db.properties.example como db.properties en la misma carpeta y escribir el usuario y la contraseña de MySQL (ese archivo no se sube al repositorio).
 Abrir el proyecto en IntelliJ IDEA, configurar Tomcat 10.1 y ejecutar.
 Entrar a http://localhost:8080/yachaykard/.
