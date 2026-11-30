@@ -16,7 +16,9 @@ import pe.edu.utp.yachaykard.modelo.Estudiante;
 import pe.edu.utp.yachaykard.modelo.Grado;
 import pe.edu.utp.yachaykard.modelo.Seccion;
 import pe.edu.utp.yachaykard.modelo.Usuario;
+import pe.edu.utp.yachaykard.servicio.ConsolidadoAsistencia;
 import pe.edu.utp.yachaykard.servicio.RegistroAsistencia;
+import pe.edu.utp.yachaykard.servicio.ResumenAsistencia;
 import pe.edu.utp.yachaykard.util.DatosSesion;
 import pe.edu.utp.yachaykard.util.Zona;
 
@@ -29,7 +31,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Managed Bean de la pantalla Asistencia (RF-18) con justificación de un día (RF-19).
+ * Managed Bean de la pantalla Asistencia (RF-18) con justificación de un día (RF-19)
+ * y, para el administrador, justificación de varios días seguidos (RF-20).
+ * Debajo muestra el consolidado del mes de la fecha elegida (RF-21).
  * El auxiliar ve solo las secciones que tiene a su cargo; el administrador, todas.
  */
 @Named("asistenciaBean")
@@ -41,11 +45,19 @@ public class AsistenciaBean implements Serializable {
     private List<Seccion> secciones = new ArrayList<>();
     private final Map<Integer, String> nombresSeccion = new HashMap<>();
     private List<Fila> filas = new ArrayList<>();
+    private List<ResumenAsistencia> consolidado = new ArrayList<>();
+    private final Map<Integer, String> nombresEstudiante = new HashMap<>();
 
     private int idSeccion;
     private LocalDate fecha;
     /** Auxiliar con sesión abierta; null si es el administrador. */
     private Integer idAuxiliarSesion;
+
+    /** Datos de la justificación de varios días (RF-20). */
+    private int idEstudianteRango;
+    private LocalDate inicioRango;
+    private LocalDate finRango;
+    private String motivoRango;
 
     /** Carga las secciones a cargo del usuario y pone la fecha de hoy. */
     @PostConstruct
@@ -79,6 +91,8 @@ public class AsistenciaBean implements Serializable {
     /** Carga la lista de estudiantes de la sección con la asistencia ya registrada en la fecha (o Presente). */
     public void cargar() {
         filas = new ArrayList<>();
+        consolidado = new ArrayList<>();
+        nombresEstudiante.clear();
         if (idSeccion == 0 || fecha == null) {
             return;
         }
@@ -96,7 +110,9 @@ public class AsistenciaBean implements Serializable {
                     a.setEstado(RegistroAsistencia.PRESENTE);
                 }
                 filas.add(new Fila(orden++, e.getApellidos() + ", " + e.getNombres(), a));
+                nombresEstudiante.put(e.getIdEstudiante(), e.getApellidos() + ", " + e.getNombres());
             }
+            consolidado = new ConsolidadoAsistencia().generar(idSeccion, fecha.getYear(), fecha.getMonthValue());
         } catch (SQLException e) {
             mensaje(FacesMessage.SEVERITY_ERROR, "No se pudo cargar la lista: " + e.getMessage());
         }
@@ -134,6 +150,31 @@ public class AsistenciaBean implements Serializable {
         }
     }
 
+    /** Justifica las faltas de varios días seguidos del estudiante elegido (RF-20). */
+    public void justificarRango() {
+        try {
+            int justificadas = new RegistroAsistencia().justificarRango(idEstudianteRango, inicioRango, finRango,
+                    motivoRango, usuarioSesion().getIdUsuario(), Zona.hoy());
+            mensaje(FacesMessage.SEVERITY_INFO, "Justificación registrada del " + inicioRango + " al " + finRango
+                    + ": " + justificadas + (justificadas == 1 ? " falta justificada." : " faltas justificadas.")
+                    + " Las faltas que se registren en esas fechas también quedarán justificadas.");
+            idEstudianteRango = 0;
+            inicioRango = null;
+            finRango = null;
+            motivoRango = null;
+            cargar();
+        } catch (IllegalArgumentException e) {
+            mensaje(FacesMessage.SEVERITY_ERROR, e.getMessage());
+        } catch (SQLException e) {
+            mensaje(FacesMessage.SEVERITY_ERROR, "No se pudo registrar la justificación: " + e.getMessage());
+        }
+    }
+
+    /** @return true si el usuario es el administrador (solo él justifica varios días) */
+    public boolean isAdministrador() {
+        return idAuxiliarSesion == null;
+    }
+
     /** @return auxiliar de la sesión o, si es el administrador, el auxiliar asignado a la sección */
     private int idAuxiliarQueRegistra() {
         if (idAuxiliarSesion != null) {
@@ -141,6 +182,23 @@ public class AsistenciaBean implements Serializable {
         }
         return secciones.stream().filter(s -> s.getIdSeccion() == idSeccion).findFirst()
                 .map(Seccion::getIdAuxiliar).filter(id -> id != null).orElse(0);
+    }
+
+    /**
+     * @param idEstudiante estudiante
+     * @return apellidos y nombres del estudiante de la sección
+     */
+    public String nombreEstudiante(int idEstudiante) {
+        return nombresEstudiante.getOrDefault(idEstudiante, "—");
+    }
+
+    /** @return mes y año del consolidado, por ejemplo 11/2026 */
+    public String getMesConsolidado() {
+        return fecha == null ? "" : String.format("%02d/%d", fecha.getMonthValue(), fecha.getYear());
+    }
+
+    public List<ResumenAsistencia> getConsolidado() {
+        return consolidado;
     }
 
     public String nombreSeccion(int id) {
@@ -183,6 +241,38 @@ public class AsistenciaBean implements Serializable {
 
     public void setFecha(LocalDate fecha) {
         this.fecha = fecha;
+    }
+
+    public int getIdEstudianteRango() {
+        return idEstudianteRango;
+    }
+
+    public void setIdEstudianteRango(int idEstudianteRango) {
+        this.idEstudianteRango = idEstudianteRango;
+    }
+
+    public LocalDate getInicioRango() {
+        return inicioRango;
+    }
+
+    public void setInicioRango(LocalDate inicioRango) {
+        this.inicioRango = inicioRango;
+    }
+
+    public LocalDate getFinRango() {
+        return finRango;
+    }
+
+    public void setFinRango(LocalDate finRango) {
+        this.finRango = finRango;
+    }
+
+    public String getMotivoRango() {
+        return motivoRango;
+    }
+
+    public void setMotivoRango(String motivoRango) {
+        this.motivoRango = motivoRango;
     }
 
     /** Una fila de la lista: un estudiante con su registro de asistencia del día. */

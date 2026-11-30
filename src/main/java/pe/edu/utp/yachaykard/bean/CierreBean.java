@@ -148,10 +148,14 @@ public class CierreBean implements Serializable {
             CalificacionDAO calificacionDAO = new CalificacionDAOImpl();
             ReporteCierreDAO reporteDAO = new ReporteCierreDAOImpl();
             Map<Integer, Map<Integer, String>> nivelesPorEstudiante = new HashMap<>();
+            Map<Integer, String> ultimaConclusion = new HashMap<>();
             for (int mes : meses) {
                 for (Calificacion c : calificacionDAO.listarPorSeccion(a.getIdSeccion(), idCompetencia, idPeriodo, mes)) {
                     nivelesPorEstudiante.computeIfAbsent(c.getIdEstudiante(), k -> new HashMap<>())
                             .put(mes, c.getNivelMensual());
+                    if (c.getConclusionDescriptiva() != null && !c.getConclusionDescriptiva().isBlank()) {
+                        ultimaConclusion.put(c.getIdEstudiante(), c.getConclusionDescriptiva());
+                    }
                 }
             }
             CierrePeriodo cierre = new CierrePeriodo();
@@ -175,6 +179,8 @@ public class CierreBean implements Serializable {
                     fila.setCerrada(CierrePeriodo.CERRADO.equals(guardado.getEstado()));
                 } else {
                     fila.setNivelFinal(fila.getSugerido());
+                    // Propone la conclusión del último mes calificado; el docente la revisa o la cambia
+                    fila.setConclusion(ultimaConclusion.get(e.getIdEstudiante()));
                 }
                 todosCerrados &= fila.isCerrada();
                 filas.add(fila);

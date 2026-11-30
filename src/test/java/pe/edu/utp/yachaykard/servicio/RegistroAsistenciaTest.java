@@ -19,11 +19,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Pruebas del registro de asistencia (RF-18) y de la justificación de un día (RF-19),
+ * Pruebas del registro de asistencia (RF-18), de la justificación de un día (RF-19)
+ * y de la justificación de varios días (RF-20),
  * con los DAO simulados en Mockito.
  */
 class RegistroAsistenciaTest {
@@ -40,6 +42,13 @@ class RegistroAsistenciaTest {
         asistenciaDAO = mock(AsistenciaDAO.class);
         justificacionDAO = mock(JustificacionDAO.class);
         registro = new RegistroAsistencia(asistenciaDAO, justificacionDAO);
+    }
+
+    private static Asistencia asistencia(int id, int idEstudiante, String estado, Integer idJustificacion,
+                                         LocalDate fecha) {
+        Asistencia a = asistencia(id, idEstudiante, estado, idJustificacion);
+        a.setFecha(fecha);
+        return a;
     }
 
     private static Asistencia asistencia(int id, int idEstudiante, String estado, Integer idJustificacion) {
@@ -132,5 +141,64 @@ class RegistroAsistenciaTest {
         assertThrows(IllegalArgumentException.class,
                 () -> registro.justificar(asistencia(7, 4, "Falta", null), "tos", 2));
         verify(justificacionDAO, never()).registrar(any());
+    }
+
+    @Test
+    @DisplayName("Justificar varios días cubre solo las faltas pendientes dentro del rango")
+    void justificaVariosDias() throws SQLException {
+        Asistencia lunes = asistencia(1, 4, "Falta", null, LUNES);
+        Asistencia martes = asistencia(2, 4, "Falta", null, LUNES.plusDays(1));
+        Asistencia miercoles = asistencia(3, 4, "Presente", null, LUNES.plusDays(2));
+        Asistencia jueves = asistencia(4, 4, "Falta", 9, LUNES.plusDays(3));
+        Asistencia fuera = asistencia(5, 4, "Falta", null, LUNES.plusDays(7));
+        when(asistenciaDAO.listarPorEstudiante(4)).thenReturn(List.of(lunes, martes, miercoles, jueves, fuera));
+        when(justificacionDAO.registrar(any())).thenReturn(20);
+
+        int justificadas = registro.justificarRango(4, LUNES, LUNES.plusDays(4), " Descanso médico ", 1, LUNES.plusDays(4));
+
+        assertEquals(2, justificadas);
+        verify(justificacionDAO).registrar(argThat((Justificacion j) -> LUNES.equals(j.getFechaInicio())
+                && LUNES.plusDays(4).equals(j.getFechaFin()) && "Descanso médico".equals(j.getMotivo())));
+        assertEquals(20, lunes.getIdJustificacion());
+        assertEquals(20, martes.getIdJustificacion());
+        assertEquals(9, jueves.getIdJustificacion());
+        assertNull(fuera.getIdJustificacion());
+        verify(asistenciaDAO, times(2)).actualizar(any());
+    }
+
+    @Test
+    @DisplayName("El rango debe tener de 2 a 30 días, no empezar en el futuro y tener motivo")
+    void rangoInvalido() throws SQLException {
+        assertThrows(IllegalArgumentException.class,
+                () -> registro.justificarRango(4, LUNES, LUNES.minusDays(1), "Descanso médico", 1, LUNES));
+        assertThrows(IllegalArgumentException.class,
+                () -> registro.justificarRango(4, LUNES, LUNES, "Descanso médico", 1, LUNES));
+        assertThrows(IllegalArgumentException.class,
+                () -> registro.justificarRango(4, LUNES, LUNES.plusDays(30), "Descanso médico", 1, LUNES));
+        assertThrows(IllegalArgumentException.class,
+                () -> registro.justificarRango(4, LUNES.plusDays(1), LUNES.plusDays(3), "Descanso médico", 1, LUNES));
+        assertThrows(IllegalArgumentException.class,
+                () -> registro.justificarRango(4, LUNES, LUNES.plusDays(2), "tos", 1, LUNES));
+        assertThrows(IllegalArgumentException.class,
+                () -> registro.justificarRango(0, LUNES, LUNES.plusDays(2), "Descanso médico", 1, LUNES));
+        verify(justificacionDAO, never()).registrar(any());
+    }
+
+    @Test
+    @DisplayName("Una falta guardada dentro de un rango ya justificado queda justificada")
+    void faltaEnRangoJustificado() throws SQLException {
+        Justificacion descanso = new Justificacion();
+        descanso.setIdJustificacion(20);
+        descanso.setIdEstudiante(4);
+        descanso.setFechaInicio(LUNES.minusDays(2));
+        descanso.setFechaFin(LUNES.plusDays(2));
+        when(justificacionDAO.listarPorEstudiante(4)).thenReturn(List.of(descanso));
+        Asistencia falta = asistencia(0, 4, "Falta", null);
+        Asistencia otraFalta = asistencia(0, 5, "Falta", null);
+
+        registro.guardar(List.of(falta, otraFalta), LUNES, LUNES, 1);
+
+        assertEquals(20, falta.getIdJustificacion());
+        assertNull(otraFalta.getIdJustificacion());
     }
 }

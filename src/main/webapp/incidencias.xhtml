@@ -33,7 +33,7 @@
                                 <f:selectItem itemValue="0" itemLabel="— Seleccione —"/>
                                 <f:selectItems value="#{incidenciaBean.tipos}" var="t" itemValue="#{t.idTipoIncidencia}"
                                                itemLabel="#{t.nombre}"/>
-                                <f:ajax listener="#{incidenciaBean.cambiarTipo}" render="gravedad"/>
+                                <f:ajax event="change" execute="@this" listener="#{incidenciaBean.cambiarTipo}" render="gravedad siseve"/>
                             </h:selectOneMenu>
                         </div>
                         <div class="col-md-4">

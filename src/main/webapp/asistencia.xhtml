@@ -10,8 +10,9 @@
 
     <ui:define name="contenido">
         <h2 class="mb-1">Asistencia</h2>
-        <p class="text-muted mb-3">Marque a cada estudiante y guarde. Una falta ya guardada se puede justificar
-            escribiendo el motivo (justificación de un día).</p>
+        <p class="text-muted mb-3">Marque a cada estudiante y guarde. Para justificar una falta, primero guarde la asistencia:
+            luego aparece en esa fila el recuadro para escribir el motivo (justificación de un día). El administrador puede justificar varios días seguidos,
+            por ejemplo un descanso médico.</p>
 
         <h:messages styleClass="list-unstyled" infoClass="alert alert-success" errorClass="alert alert-danger"/>
 
@@ -75,6 +76,80 @@
 
             <h:panelGroup layout="block" styleClass="d-flex justify-content-end" rendered="#{not empty asistenciaBean.filas}">
                 <h:commandButton value="Guardar asistencia" action="#{asistenciaBean.guardar}" styleClass="btn btn-primary"/>
+            </h:panelGroup>
+
+            <h:panelGroup layout="block" styleClass="mt-4" rendered="#{not empty asistenciaBean.consolidado}">
+                <h3 class="h5">Consolidado del mes #{asistenciaBean.mesConsolidado}</h3>
+                <h:dataTable value="#{asistenciaBean.consolidado}" var="r"
+                             styleClass="table table-sm table-striped align-middle bg-white border">
+                    <h:column>
+                        <f:facet name="header">Estudiante</f:facet>
+                        #{asistenciaBean.nombreEstudiante(r.idEstudiante)}
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header">Presentes</f:facet>
+                        #{r.presentes}
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header">Tardanzas</f:facet>
+                        #{r.tardanzas}
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header">Faltas sin justificar</f:facet>
+                        #{r.faltas}
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header">Faltas justificadas</f:facet>
+                        #{r.faltasJustificadas}
+                    </h:column>
+                    <h:column>
+                        <f:facet name="header">% asistencia</f:facet>
+                        #{r.porcentajeAsistencia} %
+                    </h:column>
+                </h:dataTable>
+            </h:panelGroup>
+
+            <h:panelGroup layout="block" styleClass="card mt-4"
+                          rendered="#{asistenciaBean.administrador and not empty asistenciaBean.filas}">
+                <div class="card-body">
+                    <h3 class="h5 card-title">Justificar varios días</h3>
+                    <p class="text-muted small">Para faltas de 2 a 30 días seguidos con un mismo motivo. Se justifican
+                        las faltas ya guardadas en el rango y las que se registren después en esas fechas.</p>
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-4">
+                            <h:outputLabel for="estudianteRango" value="Estudiante" styleClass="form-label"/>
+                            <h:selectOneMenu id="estudianteRango" value="#{asistenciaBean.idEstudianteRango}"
+                                             styleClass="form-select">
+                                <f:selectItem itemValue="0" itemLabel="— Seleccione —"/>
+                                <f:selectItems value="#{asistenciaBean.filas}" var="fr"
+                                               itemValue="#{fr.asistencia.idEstudiante}" itemLabel="#{fr.estudiante}"/>
+                            </h:selectOneMenu>
+                        </div>
+                        <div class="col-md-2">
+                            <h:outputLabel for="inicioRango" value="Desde" styleClass="form-label"/>
+                            <h:inputText id="inicioRango" value="#{asistenciaBean.inicioRango}" styleClass="form-control"
+                                         pt:type="date" converterMessage="Fecha de inicio no válida.">
+                                <f:convertDateTime type="localDate" pattern="yyyy-MM-dd"/>
+                            </h:inputText>
+                        </div>
+                        <div class="col-md-2">
+                            <h:outputLabel for="finRango" value="Hasta" styleClass="form-label"/>
+                            <h:inputText id="finRango" value="#{asistenciaBean.finRango}" styleClass="form-control"
+                                         pt:type="date" converterMessage="Fecha de fin no válida.">
+                                <f:convertDateTime type="localDate" pattern="yyyy-MM-dd"/>
+                            </h:inputText>
+                        </div>
+                        <div class="col-md-4">
+                            <h:outputLabel for="motivoRango" value="Motivo" styleClass="form-label"/>
+                            <h:inputText id="motivoRango" value="#{asistenciaBean.motivoRango}" styleClass="form-control"
+                                         maxlength="200" pt:placeholder="Ejemplo: descanso médico"/>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-end mt-3">
+                        <h:commandButton value="Justificar varios días" action="#{asistenciaBean.justificarRango}"
+                                         styleClass="btn btn-outline-primary"/>
+                    </div>
+                </div>
             </h:panelGroup>
         </h:form>
     </ui:define>

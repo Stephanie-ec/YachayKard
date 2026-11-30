@@ -70,10 +70,16 @@ public class IncidenciaBean implements Serializable {
         }
     }
 
-    /** Al elegir el tipo, propone su gravedad predeterminada (se puede cambiar). */
+    /**
+     * Al elegir el tipo, propone la gravedad del catálogo (se puede cambiar).
+     * Si la gravedad es Grave, marca también el reporte en el SíseVe.
+     */
     public void cambiarTipo() {
         tipos.stream().filter(t -> t.getIdTipoIncidencia() == incidencia.getIdTipoIncidencia()).findFirst()
-                .ifPresent(t -> incidencia.setGravedad(t.getGravedadSugerida()));
+                .ifPresent(t -> {
+                    incidencia.setGravedad(t.getGravedadSugerida());
+                    incidencia.setRequiereSiseve(ReglasIncidencia.GRAVE.equals(t.getGravedadSugerida()));
+                });
     }
 
     /** Registra la incidencia del formulario. */
